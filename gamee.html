@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta name="mobile-web-app-capable" content="yes">
+     <meta name="apple-mobile-web-app-capable" content="yes">
+     <meta name="theme-color" content="#ff6fa8">
+     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+     <link rel="manifest" href="/manifest.json">
+     <link rel="icon" sizes="192x192" href="./images/pink creature.png">
+     <link rel="apple-touch-icon" href="./images/pink creature.png">
+     <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+     <!-- Prevent double-tap zoom issues on some browsers -->
+      <meta name="msapplication-tap-highlight" content="no">
+
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Kittu — Birthday Universe (Level 2)</title>
+    <style>
+      /* ---------------------- Reset & base ---------------------- */
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html,body { height:100%; margin:0; padding:0; font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:#fff; color:#222; overflow:hidden; }
+      button { cursor:pointer; font-family:inherit; -webkit-tap-highlight-color: transparent; }
+
+      /* ---------------------- pages ---------------------- */
+      .page { position: absolute; inset:0; display:none; justify-content:center; align-items:center; overflow:hidden; }
+      .page.show { display:flex; }
+      .center-column { display:flex; flex-direction:column; align-items:center; gap:18px; }
+
+      /* ---------------------- Intro/Gift explosion ---------------------- */
+      #openGiftPage { background: #fff; }
+      .gift-wrap { width:280px; height:280px; border-radius:22px; display:flex; align-items:center; justify-content:center; background:linear-gradient(180deg,#ffdceb,#ffc2e8); box-shadow:0 20px 50px rgba(0,0,0,0.12); position:relative; transition:transform .4s ease; }
+      .gift-lid { position:absolute; top: -12px; width:260px; height:90px; border-radius:14px; background:#ff6fb2; transform-origin:center bottom; transition:transform .6s cubic-bezier(.2,.9,.3,1); box-shadow:0 8px 18px rgba(0,0,0,0.12); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; }
+      .gift-lid.open { transform: translateY(-120px) rotateX(40deg) scale(1.02); }
+      .gift-ribbon { width:36px; height:120%; position:absolute; background:rgba(255,255,255,0.08); left:50%; transform:translateX(-50%); }
+      .gift-text { font-size:22px; font-weight:700; color:#7b1143; margin-top:40px; text-align:center; }
+
+      .openBtn { margin-top:16px; padding:12px 20px; border-radius:12px; border:none; background:#ff4fa6; color:#fff; font-size:18px; box-shadow:0 8px 20px rgba(255,79,166,0.18); }
+
+      /* ---------------------- Message Card Page ---------------------- */
+      #messagePage { background: #fff; }
+      .card-stage { width:200px; height:320px; perspective:960px; position:relative; }
+      .card { width:100%; height:100%; border-radius:18px; background:linear-gradient(180deg,#fff0f6,#fff8fb); box-shadow:0 14px 50px rgba(0,0,0,0.12); transform-style:preserve-3d; transition:transform .9s cubic-bezier(.2,.9,.3,1); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:22px; text-align:center; color:#952049; font-weight:500; font-size:20px; }
+      .card.flipped { transform: rotateY(180deg); }
+      .card .back { position:absolute; inset:0; backface-visibility:hidden; transform:rotateY(180deg); display:flex; align-items:center; justify-content:center; padding:10px; }
+      .card .front { position:absolute; inset:0; backface-visibility:hidden; display:flex; align-items:center; justify-content:center; padding:20px; }
+      .card img { width:100%; height:100%; object-fit:cover; border-radius:16px; }
+
+      .card-deco { position:absolute; width:86px; height:86px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.12); object-fit:cover; }
+
+      .msgNextBtn { margin-top:8px; padding:10px 18px; border-radius:10px; border:none; background:#ff6fa8; color:#fff; font-weight:700; }
+
+      /* ---------------------- Flip Cards Memory lane (carousel) ---------------------- */
+       #memoryStrip { width: calc(100% - 40px); padding: 16px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; /* smooth scrolling on mobile */ }
+
+        .flip-card { width: 50vw; /* responsive width based on viewport */ max-width: 100px; height: 55vw; /* keeps aspect ratio */ max-height: 100px; flex: 0 0 auto; perspective: 200px; scroll-snap-align: center; position: relative; }
+
+        .flip-card-inner { width: 100%; height: 100%; border-radius: 14px; transition: transform .7s; transform-style: preserve-3d; box-shadow: 0 12px 30px rgba(0,0,0,0.12); cursor: pointer; }
+
+        .flip-front, .flip-back { position: absolute; inset: 0; border-radius: 14px; backface-visibility: hidden; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+
+        .flip-front { background: linear-gradient(180deg,#ffdde6,#ffd0e0); font-weight: 600; color: #6b1b47; padding: 10px; text-align: center; font-size: 1rem; }
+
+        .flip-back { transform: rotateY(180deg); background: #fff; }
+
+        .flip-back img { width: 100%; height: 100%; object-fit: cover; }
+
+        .flip-card-inner.is-flipped { transform: rotateY(180deg); }
+
+      /* Float Go to Game button in top-right */
+      #goToGame {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 999;
+        background: #ff3e91;
+        color: white;
+        font-size: 18px;
+        border: none;
+        padding: 12px 28px;
+        border-radius: 14px;
+        cursor: pointer;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        transition: .2s;
+      }
+      #goToGame:hover { transform: scale(1.05); background: #ff0f79; }
+
+      #memoryStrip::-webkit-scrollbar { height: 6px; }
+      #memoryStrip::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 3px; }
+
+      /* ---------------------- Game Page ---------------------- */
+      #gamePage { background: #fff; overflow:hidden; }
+      #scoreBox, #levelBox { position:fixed; left:12px; background:#fff; padding:10px 18px; border-radius:12px; font-weight:700; box-shadow:0 8px 22px rgba(0,0,0,0.08); z-index:60; }
+      #scoreBox { top:10px; } #levelBox { top:64px; }
+      .heart {
+        position: absolute;
+        width: 40px;
+        height: 40px;
+        pointer-events: none;
+        animation: floatUp 9s linear forwards;
+      }
+
+      #gamePage::before {
+        content: " 🎉🎊HAPPY BIRTHDAY KITTU 🥳❤️";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 38px;
+        font-weight: 800;
+        font-family: 'Poppins', sans-serif;
+        line-height: 1.2;
+        text-align: center;
+        color: rgba(255, 182, 193, 0.18);
+        text-shadow:1px 1px 3px rgba(255, 210, 230, 0.25), -1px -1px 3px rgba(255, 240, 250, 0.2);
+        pointer-events: none;
+        user-select: none;
+        z-index: 0;
+        white-space: nowrap;
+      }
+
+      #instructionBar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        background: rgba(200, 200, 200, 0.35);
+        padding: 6px 0;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        color: #555;
+        z-index: 999;
+        backdrop-filter: blur(3px);
+        pointer-events: none;
+      }
+
+      @keyframes floatUp {
+        0% { transform: translateY(0); opacity: 1; }
+        100% { transform: translateY(-200px); opacity: 0; }
+      }
+
+      .heart {
+        position:absolute;
+        width:52px;
+        height:52px;
+        transform:rotate(-45deg);
+        background:#ff6fa8; z-index:30;
+        cursor:pointer;
+        pointer-events:auto;
+      }
+      .heart:before, .heart:after { content:""; position:absolute; width:52px; height:52px; background:#ff6fa8; border-radius:50%; }
+      .heart:before { top:-26px; left:0;} .heart:after { left:26px; top:0; }
+      .pop-msg { position:fixed; top:46%; left:50%; transform:translate(-50%,-50%) scale(0); font-size:28px; color:#ff2f7b; font-weight:800; z-index:80; }
+
+      /* ---------------------- Photo Reel ---------------------- */
+      #photoReel { position:fixed; right:18px; bottom:18px; width:160px; height:120px; border-radius:12px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.12); display:flex; align-items:center; justify-content:center; background:#fff; z-index:55; }
+      #photoReel img { width:100%; height:100%; object-fit:cover; }
+
+      /* ---------------------- Love Meter & Result ---------------------- */
+      #resultPage { background:#fff; }
+      .result-card { width:92%; max-width:720px; padding:22px; border-radius:18px; background:linear-gradient(180deg,#fff6fb,#fffafc); box-shadow:0 18px 60px rgba(0,0,0,0.12); text-align:center; }
+      .meter { height:28px; width:100%; background:#ffe6f0; border-radius:20px; overflow:hidden; margin-top:18px; }
+      .meter .bar { height:100%; width:0%; background:linear-gradient(90deg,#ff4697,#ff9acb); transition:width 1s ease; border-radius:20px; }
+
+      .gift-final { width:160px; height:160px; margin:20px auto 10px; border-radius:16px; overflow:hidden; box-shadow:0 14px 40px rgba(0,0,0,0.12); }
+
+      .hidden { display:none !important; }
+
+      @media (max-width:720px){
+        .card-stage { transform:scale(.92); }
+        .flip-card { width:180px; height:250px; }
+        #startImg { width:260px; }
+        .card-deco { width:64px; height:64px; }
+      }
+      html,body { user-select: none; touch-action: manipulation; -ms-touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+      button, .msgNextBtn, .openBtn { min-height: 44px; padding: 12px 18px; touch-action: manipulation; }
+      @media (max-width:480px) {
+        .gift-wrap { width: 220px; height:220px; }
+        .card-stage { width: 260px; height:360px; }
+        .flip-card { width: 160px; height:230px; }
+        #photoReel { width:110px; height:88px; right:10px; bottom:10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- background music -->
+    <audio id="bgm" src="./assets/Screen Recording 2025-12-01 204536.mp3" loop></audio>
+
+    <!-- ========== OPENING GIFT EXPLOSION PAGE ========== -->
+    <div id="openGiftPage" class="page show" aria-hidden="false">
+      <div class="center-column">
+        <div class="gift-wrap" id="giftWrap">
+          <div class="gift-lid" id="giftLid">Open Me</div>
+          <div class="gift-ribbon"></div>
+          <div class="gift-inner" style="text-align:center;">
+            <div style="font-size:28px;font-weight:800;color:#7b1143;">Kittu's Day</div>
+            <div class="gift-text">A little surprise inside 💝</div>
+          </div>
+        </div>
+        <button class="openBtn" id="openBtn">Tap to open</button>
+      </div>
+    </div>
+
+    <!-- ========== MESSAGE CARD PAGE ========== -->
+    <div id="messagePage" class="page" aria-hidden="true">
+      <div style="position:relative; width:100%; height:100%; display:flex; justify-content:center; align-items:center;">
+        <div style="max-width:1080px; width:94%; display:flex; gap:36px; align-items:flex-start; justify-content:center; flex-direction:column;">
+          <h2 style="color:#e01f1f; margin:12px 0 0; text-align:center;">A tiny love note — flip the card 💌</h2>
+
+          <div style="display:flex; justify-content:center; position:relative;">
+            <img class="card-deco" src="./images/cute bunny.png" style="left:-80px; top:-40px; position:absolute;" alt="">
+            <img class="card-deco" src="./images/tulip aesthtic.png" style="right:-80px; top:-40px; position:absolute;" alt="">
+            <img class="card-deco" src="./images/heart.png" style="left:-110px; bottom:-20px; position:absolute;" alt="">
+            <img class="card-deco" src="./images/tulip.png" style="right:-110px; bottom:-20px; position:absolute;" alt="">
+
+            <div class="card-stage">
+              <div id="messageCard" class="card" onclick="toggleFlipCard()">
+                <div class="front" style="z-index:2; display:flex; align-items:center; justify-content:center;">
+                  <div style="padding:8px;">
+                    <div style="font-size:20px; font-weight:800; color:#5a1b3a;">For my Kittu,</div>
+                    <div style="margin-top:12px; font-size:16px; color:#6b1b47; font-weight:600;">You fill my days with light and laughter. Always yours.</div>
+                    <div style="margin-top:16px; font-size:14px; color:#ac5a80;">(Tap to flip and see a photo)</div>
+                  </div>
+                </div>
+
+                <div class="back" style="z-index:1;">
+                  <img src="./images/kittu sundari.jpg" alt="kittu" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- multiple flip cards memory lane -->
+          <div style="margin-top:5px;">
+            <h3 style="color:#7b1143; text-align:center; margin:5px 0 10px;">Memories — tap a card to flip</h3>
+            <div id="memoryStrip" aria-hidden="true">
+              <!-- Memory cards are generated by JS -->
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:center; gap:12px; margin-top:10px;">
+            <button class="msgNextBtn" id="playBtn">Play the Game</button>
+            <button class="msgNextBtn" id="skipBtn">Skip & Play</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== GAME PAGE ========== -->
+    <div id="gamePage" class="page" aria-hidden="true" style="position: relative;">
+      <div id="instructionBar">burst the hearts</div>
+      <div id="gameArea" style="position: relative; width: 100%; height: 100vh; overflow: hidden;"></div>
+
+      <!-- score and level -->
+      <div id="scoreBox">💗 Score: 0</div>
+      <div id="levelBox">⭐ Level: 1</div>
+
+      <!-- pop message -->
+      <div id="popMsg" class="pop-msg" style="transform:translate(-50%,-50%) scale(0)">Nice!</div>
+
+      <!-- small photo reel -->
+      <div id="photoReel" title="Photos">
+        <img id="reelImg" src="./images/kittu darling.jpg" alt="photo">
+      </div>
+
+      <!-- hidden HUD and controls -->
+      <div style="position:fixed; left:18px; bottom:18px; z-index:80; display:flex; gap:8px;">
+        <button id="muteBtn" style="padding:10px 12px; border-radius:10px; border:none; background:#ff6fa8; color:#fff; font-weight:700;">🔊</button>
+        <button id="finishBtn" style="padding:10px 12px; border-radius:10px; border:none; background:#ffd1e6; color:#7b1143; font-weight:700;">Finish</button>
+      </div>
+    </div>
+
+    <!-- ========== RESULT / LOVE METER PAGE ========== -->
+    <div id="resultPage" class="page" aria-hidden="true">
+      <div style="width:92%; max-width:840px; text-align:center;">
+        <div class="result-card">
+          <h2 style="color:#7b1143; margin:6px 0 4px;">beauty meter</h2>
+          <p style="color:#9b3c6d; margin:6px 0 8px;">How much pretty you are...? Let's see...</p>
+          <div class="meter"><div class="bar" id="meterBar"></div></div>
+          <div id="meterText" style="margin-top:12px; font-weight:800; color:#6b1b47;">Calculating...</div>
+
+          <div class="gift-final" id="finalGift" style="background:#fff; display:flex; align-items:center; justify-content:center;">
+            <img id="finalGiftImg" src="./images/bow.png" style="width:100%;height:100%;object-fit:cover;" alt="">
+          </div>
+
+          <div style="margin-top:12px;"></div>
+          <div class="gift-text" id="finalPoemTitle">Open the final surprise</div>
+          <button class="openBtn" style="margin-top:10px;" id="openFinalBtn">Open 🎁</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- fireworks canvas (for final) -->
+    <canvas id="fireworksCanvas" style="position:fixed; inset:0; pointer-events:none; z-index:120; display:none;"></canvas>
+
+    <button id="goToGame" class="hidden">Go To Game</button>
+
+    <script>
+      /* ----------------- Setup & Assets notes -----------------
+         Place your images/audio inside ./images/ and adjust filenames if needed.
+      -------------------------------------------------------- */
+      const bgm = document.getElementById("bgm");
+      // Autoplay restrictions: start on user gesture
+      document.body.addEventListener("click", () => { bgm.play().catch(()=>{}); }, { once: true });
+
+      /* PAGE HELPERS */
+      function show(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('show'));
+        const p = document.getElementById(pageId);
+        if (p) p.classList.add('show');
+      }
+
+      /* ---------- Opening Gift interaction ---------- */
+      const openBtn = document.getElementById('openBtn');
+      const giftLid = document.getElementById('giftLid');
+
+      openBtn.addEventListener('click', () => {
+        giftLid.classList.add('open');
+
+        let hb = document.createElement("div");
+        hb.innerText = "Happy Birthday Kittu ❤️";
+        hb.style.position = "absolute";
+        hb.style.top = "50%";
+        hb.style.left = "50%";
+        hb.style.transform = "translate(-50%, -50%)";
+        hb.style.fontSize = "32px";
+        hb.style.fontWeight = "800";
+        hb.style.color = "#ff2f8b";
+        hb.style.opacity = "0";
+        hb.style.transition = "opacity 1.2s ease";
+        document.getElementById("openGiftPage").appendChild(hb);
+
+        setTimeout(() => { hb.style.opacity = "1"; }, 600);
+
+        openBtn.disabled = true;
+        openBtn.innerText = 'Opening...';
+        spawnConfettiBurst();
+        setTimeout(() => {
+          populateMemoryCards();
+          show('messagePage');
+        }, 1500);
+      });
+
+      /* ---------- Flip card (single) ---------- */
+      function toggleFlipCard() {
+        document.getElementById('messageCard').classList.toggle('flipped');
+      }
+
+      /* ---------- Memory flip cards (dynamic) ---------- */
+      const memoryImages = [
+        './images/meri.jpg',
+        './images/wow kittu.jpg',
+        './images/kittu cute.jpg',
+        './images/kittu umaah.jpg',
+        './images/kittu couple.jpg'
+      ];
+
+      function populateMemoryCards() {
+        const container = document.getElementById('memoryStrip');
+        if (!container) return;
+        container.innerHTML = '';
+        memoryImages.forEach((img, idx) => {
+          const card = document.createElement('div');
+          card.className = 'flip-card';
+
+          // Use a proper template string
+          card.innerHTML = `
+            <div class="flip-card-inner" data-index="${idx}">
+              <div class="flip-front">
+                Memory ${idx + 1}<br><small>Tap to flip</small>
+              </div>
+              <div class="flip-back">
+                <img src="${img}" alt="memory ${idx + 1}">
+              </div>
+            </div>
+          `;
+
+          // attach click handler to flip
+          const inner = card.querySelector('.flip-card-inner');
+          if (inner) {
+            inner.addEventListener('click', function () {
+              this.classList.toggle('is-flipped');
+            });
+          }
+          container.appendChild(card);
+        });
+      }
+
+      /* ---------- Buttons to go to game ---------- */
+      const playBtn = document.getElementById('playBtn');
+      const skipBtn = document.getElementById('skipBtn');
+      playBtn.addEventListener('click', () => goToGame());
+      skipBtn.addEventListener('click', () => goToGame());
+
+      /* ---------- Photo reel (small) ---------- */
+      const reelImages = ['./images/minions happy.png','./images/panda.png','./images/frog with phool.png','./images/spongebob.png' ];
+      let reelIndex = 0;
+      const reelImg = document.getElementById('reelImg');
+      function rotateReelImage() { reelIndex = (reelIndex + 1) % reelImages.length; reelImg.src = reelImages[reelIndex]; }
+      setInterval(rotateReelImage, 2400);
+
+      /* ---------- Confetti burst ---------- */
+      function spawnConfettiBurst() {
+        const colors = ['#ff6fa8','#ffd1e6','#ffb6d9','#ffd78f','#8be9ff'];
+        for (let i=0;i<60;i++){
+          const el = document.createElement('div');
+          const size = 6 + Math.random()*10;
+          el.style.position = 'fixed';
+          el.style.left = (50 + (Math.random()-0.5)*60) + '%';
+          el.style.top = (45 + (Math.random()-0.5)*10) + '%';
+          el.style.width = size+'px';
+          el.style.height = size+'px';
+          el.style.background = colors[Math.floor(Math.random()*colors.length)];
+          el.style.opacity = Math.random()*0.9 + 0.3;
+          el.style.pointerEvents = 'none';
+          el.style.zIndex = 999;
+          el.style.borderRadius = '2px';
+          document.body.appendChild(el);
+          const dx = (Math.random()-0.5) * 1200;
+          const dy = -300 - Math.random()*600;
+          const rot = (Math.random()-0.5)*720;
+          el.animate([
+            { transform: `translate(0px,0px) rotate(0deg)`, opacity: 1 },
+            { transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg)`, opacity: 0 }
+          ], { duration:1300 + Math.random()*800, easing:'cubic-bezier(.15,.7,.3,1)' });
+          setTimeout(()=> el.remove(), 2200);
+        }
+      }
+
+      /* ---------- Game logic (collect hearts) ---------- */
+      let score = 0;
+      let level = 1;
+      let heartsPerLevel = 3;
+      let hearts = []; // active hearts
+      let spawnInterval = null;
+
+      const scoreBox = document.getElementById('scoreBox');
+      const levelBox = document.getElementById('levelBox');
+      const popMsgEl = document.getElementById('popMsg');
+      const gameArea = document.getElementById('gameArea');
+
+      function startGame() {
+        score = 0; level = 1; heartsPerLevel = 3;
+        scoreBox.innerText = "💗 Score: 0"; levelBox.innerText = "⭐ Level: 1";
+        hearts = [];
+        if (spawnInterval) clearInterval(spawnInterval);
+        spawnInterval = setInterval(spawnHeart, 1100);
+      }
+
+      function spawnHeart() {
+        if (!gameArea) return;
+        if (hearts.length >= 6) return; // max hearts
+
+        const h = document.createElement('div');
+        h.classList.add('heart');
+
+        // random x within area
+        const maxX = Math.max(20, gameArea.clientWidth - 60);
+        h.style.left = Math.random() * maxX + 'px';
+        h.style.top = (gameArea.clientHeight + 40) + 'px';
+        h.style.pointerEvents = 'auto';
+        h.style.cursor = 'pointer';
+
+        // animation
+        const duration = 4 + Math.random() * 2;
+        h.style.animation = `floatUp ${duration}s linear forwards`;
+
+        h.addEventListener('click', () => collectHeart(h));
+        h.addEventListener('touchstart', ev => { ev.preventDefault(); collectHeart(h); }, {passive:false});
+
+        h.addEventListener('animationend', () => {
+          if (gameArea.contains(h)) gameArea.removeChild(h);
+          hearts = hearts.filter(x => x !== h);
+        });
+
+        gameArea.appendChild(h);
+        hearts.push(h);
+      }
+
+      function collectHeart(h) {
+        if (!h) return;
+        if (gameArea.contains(h)) gameArea.removeChild(h);
+        hearts = hearts.filter(x => x !== h);
+
+        score++;
+        scoreBox.innerText = "💗 Score: " + score;
+        showPopMessage();
+
+        if (score % heartsPerLevel === 0) {
+          if (level < 5) {
+            level++;
+            levelBox.innerText = "⭐ Level: " + level;
+            heartsPerLevel = Math.min(6, heartsPerLevel + 1);
+            spawnConfettiBurst();
+          } else {
+            endGame();
+          }
+        }
+      }
+
+      function showPopMessage() {
+        const popMessages = ["Umaah my baby 😙","So sweet! 🌸","You're amazing ✨","My heart ❤️","Lovely! 💗","Smiles all around 😊"];
+        popMsgEl.innerText = popMessages[Math.floor(Math.random()*popMessages.length)];
+        popMsgEl.style.opacity = '1';
+        popMsgEl.style.transform = 'translate(-50%,-50%) scale(1)';
+        setTimeout(() => {
+          popMsgEl.style.transform = 'translate(-50%,-50%) scale(0)';
+          popMsgEl.style.opacity = '0';
+        }, 800);
+      }
+
+      /* ---------- Navigation to game ---------- */
+      function goToGame() {
+        show('gamePage');
+        startGame();
+      }
+
+      /* ---------- Finish & result ---------- */
+      const finishBtn = document.getElementById('finishBtn');
+      finishBtn.addEventListener('click', endGame);
+
+      function endGame() {
+        if (spawnInterval) clearInterval(spawnInterval);
+        show('resultPage');
+
+        setTimeout(() => {
+          const meterBar = document.getElementById('meterBar');
+          meterBar.style.width = '100%';
+
+          const meterText = document.getElementById('meterText');
+          meterText.innerHTML = `
+            <div style="font-size:24px; font-weight:700; color:#ff4f9a; margin-bottom:8px;">
+              INFINITE
+            </div>
+            <div style="font-size:18px; font-weight:600; color:#6b1b47;">
+              Because you're simply the most beautiful girl in the world! 😚
+            </div>
+          `;
+          spawnConfettiBurst();
+          launchFireworks();
+        }, 500);
+      }
+
+      /* ---------- Final gift open ---------- */
+      document.getElementById('openFinalBtn').addEventListener('click', function(){
+        const poemText = `
+My KITTU,
+
+I don't say it every day, but you're the calm in my chaos
+and the warmth in my coldest moments.
+Your smile makes my days better,
+and your voice feels like home.
+
+Thank you for being the one person who makes
+my heart feel safe.
+No matter where life takes us,
+I'll always choose you — again and again.
+
+Yours,
+Anmol
+— Always with you 💗
+        `;
+
+        const finalCard = document.getElementById('finalGiftImg');
+        finalCard.src = './images/kittu darling.jpg';
+
+        // create modal
+        const modal = document.createElement('div');
+        modal.style.position='fixed';
+        modal.style.inset='0';
+        modal.style.display='flex';
+        modal.style.alignItems='center';
+        modal.style.justifyContent='center';
+        modal.style.background='rgba(0,0,0,0.45)';
+        modal.style.zIndex=9999;
+
+        modal.innerHTML = `
+          <div style="width:90%;max-width:520px;background:#fff;padding:20px;border-radius:12px;text-align:left;color:#6b1b47;">
+            <h3 style="margin:0 0 8px;">Love for my LOVE</h3>
+            <pre style="white-space:pre-wrap;font-size:15px;color:#333;">${poemText}</pre>
+            <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+              <a id="downloadBtn" style="padding:8px 12px;background:#ff6fa8;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;cursor:pointer;">Download</a>
+              <button id="closePoem" style="padding:8px 12px;border-radius:10px;background:#eee;border:none;cursor:pointer;">Close</button>
+            </div>
+          </div>
+        `;
+
+        document.body.appendChild(modal);
+        document.getElementById('closePoem').addEventListener('click', ()=> modal.remove());
+
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+          const blob = new Blob([poemText], {type:'text/plain'});
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'kittu_poem.txt';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(url);
+        });
+      });
+
+      /* ---------- Fireworks effect ---------- */
+      const canvas = document.getElementById('fireworksCanvas');
+      const ctx = canvas.getContext ? canvas.getContext('2d') : null;
+      function resizeCanvas(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+      resizeCanvas();
+      addEventListener('resize', resizeCanvas);
+
+      function launchFireworks(){
+        if (!ctx) return;
+        fireworksStart();
+        canvas.style.display = 'block';
+        setTimeout(()=> { canvas.style.display = 'none'; }, 3600);
+      }
+
+      function fireworksStart(){
+        const particles = [];
+        const centerX = innerWidth * 0.5;
+        const centerY = innerHeight * 0.35;
+        for (let i=0;i<120;i++){
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1 + Math.random()*6;
+          particles.push({
+            x:centerX, y:centerY,
+            vx: Math.cos(angle)*speed,
+            vy: Math.sin(angle)*speed,
+            life: 60 + Math.random()*40,
+            color: `hsl(${Math.random() * 360}, 80%, 60%)`
+          });
+        }
+        let frame = 0;
+        function tick(){
+          frame++;
+          ctx.clearRect(0,0,canvas.width,canvas.height);
+          for (let p of particles){
+            if (p.life <= 0) continue;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.03;
+            p.life--;
+            ctx.beginPath();
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = Math.max(0, p.life/120);
+            ctx.fillRect(p.x, p.y, 3, 3);
+            ctx.closePath();
+          }
+          if (frame < 140) requestAnimationFrame(tick);
+          else ctx.clearRect(0,0,canvas.width,canvas.height);
+        }
+        tick();
+      }
+
+      /* ---------- Small particles: fireflies + cursor trail ---------- */
+      (function spawnFireflies(){
+        for (let i=0;i<6;i++){
+          const el = document.createElement('div');
+          el.className = 'firefly';
+          el.style.position = 'fixed';
+          el.style.left = (Math.random()*100) + 'vw';
+          el.style.top = (Math.random()*100) + 'vh';
+          el.style.width = (4 + Math.random()*6) + 'px';
+          el.style.height = el.style.width;
+          el.style.borderRadius = '50%';
+          el.style.background = 'rgba(255, 140, 200, 0.9)';
+          el.style.boxShadow = '0 0 10px rgba(255,140,200,0.8)';
+          el.style.zIndex = 4;
+          el.style.opacity = 0.8;
+          document.body.appendChild(el);
+          (function animate(el){
+            const dx = (Math.random()-0.5)*40;
+            const dy = (Math.random()-0.5)*40;
+            const dur = 3000 + Math.random()*3000;
+            el.animate([
+              { transform:'translate(0,0)', opacity:0.6 },
+              { transform:`translate(${dx}px, ${dy}px)`, opacity:1 }
+            ], { duration: dur, direction:'alternate', iterations:Infinity, easing:'ease-in-out' });
+          })(el);
+        }
+      })();
+
+      (function cursorTrail() {
+        const colors = ['#ff6fa8','#ffd1e6','#ffb6d9'];
+        window.addEventListener('mousemove', (e) => {
+          const t = document.createElement('div');
+          const size = 8 + Math.random()*10;
+          t.style.position = 'fixed';
+          t.style.left = (e.clientX - size/2) + 'px';
+          t.style.top = (e.clientY - size/2) + 'px';
+          t.style.width = size + 'px';
+          t.style.height = size + 'px';
+          t.style.borderRadius = '50%';
+          t.style.background = colors[Math.floor(Math.random()*colors.length)];
+          t.style.opacity = 0.9;
+          t.style.pointerEvents = 'none';
+          t.style.zIndex = 999;
+          t.style.boxShadow = '0 6px 18px rgba(0,0,0,0.12)';
+          document.body.appendChild(t);
+          t.animate([ { transform:'translateY(0)', opacity:1 }, { transform:'translateY(-40px)', opacity:0 } ], { duration:700, easing:'cubic-bezier(.2,.9,.3,1)' });
+          setTimeout(()=> t.remove(), 750);
+        });
+      })();
+
+      /* ---------- initial setup for memory / reel ---------- */
+      // preload a few images (optional)
+      memoryImages.concat(reelImages).forEach(src => { const i = new Image(); i.src = src; });
+
+      /* ---------- safeguard: if user hasn't placed assets, show placeholder images ---------- */
+      document.querySelectorAll('img').forEach(img => {
+        img.onerror = function(){
+          this.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="100%" height="100%" fill="%23ffd1e6"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%237b1143" font-size="16">Replace images/*</text></svg>';
+        };
+      });
+
+      /* ---------- service worker & install prompt (safe) ---------- */
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/service-worker.js').then(reg => console.log('SW registered', reg.scope)).catch(err => console.warn('SW failed', err));
+      }
+
+      let deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        // show a small install button
+        const installBtn = document.createElement('button');
+        installBtn.id = 'installBtn';
+        installBtn.textContent = 'Install App';
+        installBtn.style.position = 'fixed';
+        installBtn.style.right = '18px';
+        installBtn.style.bottom = '80px';
+        installBtn.style.zIndex = 9999;
+        installBtn.style.padding = '12px 14px';
+        installBtn.style.background = '#ff6fa8';
+        installBtn.style.color = '#fff';
+        installBtn.style.border = 'none';
+        installBtn.style.borderRadius = '10px';
+        installBtn.style.cursor = 'pointer';
+        document.body.appendChild(installBtn);
+
+        installBtn.addEventListener('click', async () => {
+          installBtn.disabled = true;
+          deferredPrompt.prompt();
+          const choice = await deferredPrompt.userChoice;
+          if (choice.outcome === 'accepted') { installBtn.remove(); }
+          else { installBtn.disabled = false; }
+          deferredPrompt = null;
+        });
+      });
+
+      // small UX: mute/unmute bgm
+      const muteBtn = document.getElementById('muteBtn');
+      let muted = false;
+      muteBtn.addEventListener('click', () => {
+        muted = !muted;
+        bgm.muted = muted;
+        muteBtn.innerText = muted ? '🔇' : '🔊';
+      });
+
+      // Allow clicking "Go To Game" (hidden) for debugging
+      document.getElementById('goToGame').addEventListener('click', goToGame);
+
+      // Make sure memory cards populate if user directly navigates later
+      window.addEventListener('DOMContentLoaded', () => {
+        populateMemoryCards();
+      });
+    </script>
+  </body>
+</html>
